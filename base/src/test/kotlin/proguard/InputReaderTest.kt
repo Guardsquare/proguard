@@ -7,7 +7,9 @@
 
 package proguard
 
+import io.kotest.core.spec.style.BehaviorSpec
 import io.kotest.core.spec.style.FreeSpec
+import io.kotest.core.spec.style.FunSpec
 import io.kotest.engine.spec.tempdir
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldNotContain
@@ -19,7 +21,7 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 
-class InputReaderTest : FreeSpec({
+class InputReaderTest : BehaviorSpec({
     // Simply use the JAVA_HOME of the currently running JDK; test setup below should therefore only
     // reference resources which are present in all JDK versions used to run this test
     val javaHome = Path.of(System.getProperty("java.home"))
@@ -53,7 +55,7 @@ class InputReaderTest : FreeSpec({
     fun inputReader() = InputReader(Configuration())
 
     // Only run if JDK actually has jmod files
-    "Given a JDK with jmods".config(enabled = hasJdkJmods) - {
+    Given("a JDK with jmods").config(enabled = hasJdkJmods)  {
         /** Entry for `java.lang.String` in the `java.base` module  */
         val javaBaseEntryString = "java/lang/String.class"
 
@@ -63,7 +65,7 @@ class InputReaderTest : FreeSpec({
         /** Entry in the `java.compiler` module  */
         val javaCompilerEntry = "javax/lang/model/SourceVersion.class"
 
-        "It should read all jmod files" {
+        Then("It should read all jmod files") {
             val classPathEntry = ClassPathEntry(
                 javaHomeJmods.toFile(), false)
             val entryReader = ExpectingDataEntryReader(false,
@@ -73,7 +75,7 @@ class InputReaderTest : FreeSpec({
             entryReader.assertFoundAll()
         }
 
-        "It should read a specific jmod file" {
+        Then("It should read a specific jmod file") {
             val classPathEntry = ClassPathEntry(
                 javaHomeJmods.resolve("java.base.jmod").toFile(), false)
             val entryReader = ExpectingDataEntryReader(false,
@@ -83,7 +85,7 @@ class InputReaderTest : FreeSpec({
             entryReader.assertFoundAll()
         }
 
-        "It should read a specific jmod file with filter" {
+        Then("It should read a specific jmod file with filter") {
             val classPathEntry = ClassPathEntry(
                 javaHomeJmods.resolve("java.base.jmod").toFile(), false)
             classPathEntry.filter = listOf("java/lang/String.class")
@@ -95,7 +97,7 @@ class InputReaderTest : FreeSpec({
         }
     }
 
-    "Given a JDK without jmods" - {
+    Given("a JDK without jmods") {
         fun createLink(sourceDir: Path, destDir: Path, pathPieces: List<String>) {
             val source = pathPieces.fold(sourceDir, Path::resolve)
             val dest = pathPieces.fold(destDir, Path::resolve)
@@ -138,7 +140,7 @@ class InputReaderTest : FreeSpec({
         /** Entry in the `java.compiler` module  */
         val javaCompilerEntry = "javax/lang/model/SourceVersion.class"
 
-        "It should read all modules" {
+        Then("It should read all modules") {
             val classPathEntry = ClassPathEntry(
                 customJavaHome.resolve("jmods").toFile(), false)
             val entryReader = ExpectingDataEntryReader(true,
@@ -148,7 +150,7 @@ class InputReaderTest : FreeSpec({
             entryReader.assertFoundAll()
         }
 
-        "It should read a specific module" {
+        Then("It should read a specific module") {
             val classPathEntry = ClassPathEntry(
                 customJavaHome.resolve("jmods").resolve("java.base.jmod").toFile(), false)
             val entryReader = ExpectingDataEntryReader(true,
@@ -158,7 +160,7 @@ class InputReaderTest : FreeSpec({
             entryReader.assertFoundAll()
         }
 
-        "It should read a specific module with filter" {
+        Then("It should read a specific module with filter") {
             val classPathEntry = ClassPathEntry(
                 customJavaHome.resolve("jmods").resolve("java.base.jmod").toFile(), false)
             classPathEntry.filter = listOf("java/lang/String.class")
