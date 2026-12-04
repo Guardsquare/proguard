@@ -54,6 +54,10 @@ public class SwingUtil
                 SwingUtilities.invokeAndWait(runnable);
             }
         }
+        catch (InterruptedException ex)
+        {
+            Thread.currentThread().interrupt();
+        }
         catch (Exception ex)
         {
             // Ignore any exceptions.
