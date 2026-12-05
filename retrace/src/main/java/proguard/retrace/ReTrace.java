@@ -146,6 +146,7 @@ public class ReTrace
      * De-obfuscates a given stack trace.
      * @param stackTraceReader a reader for the obfuscated stack trace.
      * @param stackTraceWriter a writer for the de-obfuscated stack trace.
+     * @throws IOException if an input or output error occurs.
      */
     public void retrace(LineNumberReader stackTraceReader,
                         PrintWriter      stackTraceWriter) throws IOException
@@ -184,7 +185,10 @@ public class ReTrace
             stackTraceWriter.println(deobf);
         }
 
-        stackTraceWriter.flush();
+        if (stackTraceWriter.checkError())
+        {
+            throw new IOException("Can't write retraced stack trace");
+        }
     }
 
     private String handle(FrameInfo obfuscatedFrame, FrameRemapper mapper, FramePattern pattern, String obfuscatedLine)
