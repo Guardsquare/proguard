@@ -81,14 +81,14 @@ public class MappingReader
                     {
                         // Process the class member mapping, in the context of
                         // the current old class name.
-                        processClassMemberMapping(className, line, mappingProcessor);
+                        processClassMemberMapping(className, line, mappingProcessor, reader.getLineNumber());
                     }
                 }
             }
         }
         catch (IOException ex)
         {
-            throw new IOException("Can't process mapping file (" + ex.getMessage() + ")");
+            throw new IOException("Can't process mapping file (" + ex.getMessage() + ")", ex);
         }
         finally
         {
@@ -144,7 +144,8 @@ public class MappingReader
      */
     private void processClassMemberMapping(String           className,
                                            String           line,
-                                           MappingProcessor mappingProcessor)
+                                           MappingProcessor mappingProcessor,
+                                           int              mappingLineNumber) throws IOException
     {
         // See if we can parse one of
         //     ___ ___ -> ___
@@ -209,17 +210,24 @@ public class MappingReader
                 int newFirstLineNumber = 0;
                 int newLastLineNumber  = 0;
 
-                if (colonIndex2 >= 0)
+                try
                 {
-                    firstLineNumber = newFirstLineNumber = Integer.parseInt(line.substring(0, colonIndex1).trim());
-                    lastLineNumber  = newLastLineNumber  = Integer.parseInt(line.substring(colonIndex1 + 1, colonIndex2).trim());
-                }
+                    if (colonIndex2 >= 0)
+                    {
+                        firstLineNumber = newFirstLineNumber = Integer.parseInt(line.substring(0, colonIndex1).trim());
+                        lastLineNumber  = newLastLineNumber  = Integer.parseInt(line.substring(colonIndex1 + 1, colonIndex2).trim());
+                    }
 
-                if (colonIndex3 >= 0)
+                    if (colonIndex3 >= 0)
+                    {
+                        firstLineNumber = Integer.parseInt(line.substring(colonIndex3 + 1, colonIndex4 > 0 ? colonIndex4 : arrowIndex).trim());
+                        lastLineNumber  = colonIndex4 < 0 ? firstLineNumber :
+                                          Integer.parseInt(line.substring(colonIndex4 + 1, arrowIndex).trim());
+                    }
+                }
+                catch (NumberFormatException ex)
                 {
-                    firstLineNumber = Integer.parseInt(line.substring(colonIndex3 + 1, colonIndex4 > 0 ? colonIndex4 : arrowIndex).trim());
-                    lastLineNumber  = colonIndex4 < 0 ? firstLineNumber :
-                                      Integer.parseInt(line.substring(colonIndex4 + 1, arrowIndex).trim());
+                    throw new IOException("Invalid line number at mapping line " + mappingLineNumber, ex);
                 }
 
                 String arguments = line.substring(argumentIndex1 + 1, argumentIndex2).trim();
