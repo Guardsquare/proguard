@@ -40,7 +40,7 @@ public class SplashPanel extends JPanel
     private final Sprite sprite;
     private final double sleepFactor;
 
-    private long   startTime = Long.MAX_VALUE;
+    private volatile long startTime = Long.MAX_VALUE;
     private final long   stopTime;
 
     private volatile Thread animationThread;
@@ -88,7 +88,7 @@ public class SplashPanel extends JPanel
     /**
      * Starts the animation.
      */
-    public void start()
+    public synchronized void start()
     {
         // Go to the beginning of the animation.
         startTime = System.currentTimeMillis();
@@ -107,11 +107,12 @@ public class SplashPanel extends JPanel
      */
     public void stop()
     {
-        // Go to the end of the animation.
-        startTime = 0L;
-
-        // Let the animation thread stop itself.
-        animationThread = null;
+        synchronized (this)
+        {
+            // Go to the end of the animation and let the old thread stop itself.
+            startTime = 0L;
+            animationThread = null;
+        }
 
         // Repaint the SplashPanel one last time.
         try
@@ -147,15 +148,24 @@ public class SplashPanel extends JPanel
     {
         public void run()
         {
+            Thread worker = Thread.currentThread();
             try
             {
-                while (animationThread != null)
+                while (true)
                 {
                     // Check if we should stop the animation.
                     long time = System.currentTimeMillis();
-                    if (time > startTime + stopTime)
+                    synchronized (SplashPanel.this)
                     {
-                        animationThread = null;
+                        if (animationThread != worker)
+                        {
+                            return;
+                        }
+
+                        if (time > startTime + stopTime)
+                        {
+                            animationThread = null;
+                        }
                     }
 
                     // Do a repaint and time it.
@@ -174,11 +184,21 @@ public class SplashPanel extends JPanel
             }
             catch (InterruptedException ex)
             {
-                // Nothing.
+                worker.interrupt();
             }
             catch (InvocationTargetException ex)
             {
                 // Nothing.
+            }
+            finally
+            {
+                synchronized (SplashPanel.this)
+                {
+                    if (animationThread == worker)
+                    {
+                        animationThread = null;
+                    }
+                }
             }
         }
     }
