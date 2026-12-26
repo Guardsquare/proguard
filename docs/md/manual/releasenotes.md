@@ -11,6 +11,7 @@
 ### Bugfixes
 
 - Fix broken mapping file when applying method inlining (#520).
+- Prevent `java.lang.VerifyError` when specializing return types in synthetic classes, such as the parts of Kotlin multi-file classes (#533).
 
 ## Version 7.9.1
 

@@ -941,6 +941,9 @@ public class Optimizer implements Pass
 
             // Evaluate synthetic classes in more detail, notably to propagate
             // the arrays of the classes generated for enum switch statements.
+            // Just like for the non-synthetic classes below, we may need to
+            // evaluate all casts, to account for downcasts when specializing
+            // descriptors.
             programClassPool.classesAccept(
                 new ClassAccessFilter(AccessConstants.SYNTHETIC, 0,
                 new AllMethodVisitor(
@@ -949,7 +952,10 @@ public class Optimizer implements Pass
                 PartialEvaluator.Builder.create()
                         .setValueFactory(detailedValueFactory)
                         .setInvocationUnit(storingInvocationUnit)
-                        .setEvaluateAllCode(false)
+                        .setEvaluateAllCode(
+                                fieldSpecializationType ||
+                                methodSpecializationParametertype ||
+                                methodSpecializationReturntype)
                         .build())))));
 
             // Evaluate non-synthetic classes. We may need to evaluate all
