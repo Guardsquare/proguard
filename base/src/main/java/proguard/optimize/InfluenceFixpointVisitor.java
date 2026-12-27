@@ -27,6 +27,7 @@ import proguard.classfile.visitor.*;
 
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * This ClassPoolVisitor visits members using visitors created by a factory. When any member X is changed, all other members
@@ -68,6 +69,7 @@ implements   ClassPoolVisitor
     private final ExecutorService        executorService = Executors.newFixedThreadPool(THREAD_COUNT, new MyThreadFactory());
     private final Set<MyAnalysis>        queuedAnalyses  = Collections.synchronizedSet(new HashSet<MyAnalysis>());
     private final CountLatch             countLatch      = new CountLatch();
+    private final AtomicReference<Throwable> analysisFailure = new AtomicReference<>();
 
 
     /**
@@ -103,6 +105,12 @@ implements   ClassPoolVisitor
 
             // Clean up the executor.
             executorService.shutdown();
+
+            Throwable failure = analysisFailure.get();
+            if (failure != null)
+            {
+                throw new IllegalStateException("Parallel member analysis failed", failure);
+            }
         }
         catch (InterruptedException e)
         {
@@ -227,6 +235,10 @@ implements   ClassPoolVisitor
                 MemberVisitor memberVisitor = ((MyAnalysisThread)Thread.currentThread()).memberVisitor;
                 member.accept(clazz, memberVisitor);
             }
+            catch (RuntimeException | Error failure)
+            {
+                analysisFailure.compareAndSet(null, failure);
+            }
             finally
             {
                 // Allow the executor to end if we're the last analysis.
@@ -294,7 +306,7 @@ implements   ClassPoolVisitor
         public synchronized void await()
         throws InterruptedException
         {
-            if (counter > 0)
+            while (counter > 0)
             {
                 // Relinquish the synchronization lock and wait for the
                 // monitor.
